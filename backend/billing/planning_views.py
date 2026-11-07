@@ -5,9 +5,9 @@ from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
 from .audit import record, notify, resolve_notice
 from .batches import create_batch, approve_batch, batch_preview
-from .models import InvoiceBatch, RecurringPlan, RecurringAmount, AuditEvent, BillingAlert
+from .models import InvoiceBatch, RecurringPlan, RecurringAmount, AuditEvent, BillingAlert, EmailTemplate
 from .permissions import BillingAccess
-from .serializers import BatchSerializer, RecurringPlanSerializer, RecurringAmountSerializer, AuditSerializer, AlertSerializer
+from .serializers import BatchSerializer, RecurringPlanSerializer, RecurringAmountSerializer, AuditSerializer, AlertSerializer, EmailTemplateSerializer
 
 
 class BatchViewSet(viewsets.ModelViewSet):
@@ -15,6 +15,35 @@ class BatchViewSet(viewsets.ModelViewSet):
     serializer_class = BatchSerializer
     permission_classes = [BillingAccess]
     http_method_names = ["get", "post", "head", "options"]
+
+    @action(detail=False, methods=["post"], url_path="import-csv")
+    def import_csv(self, request):
+        from django.utils import timezone
+        from rest_framework import serializers
+        from .csv_import import read_csv, INVOICE_COLUMNS
+        from .models import Client
+        from .batches import normalized_items
+        scheduled = serializers.DateTimeField().run_validation(request.data.get("scheduled_at"))
+        name = serializers.CharField(max_length=160).run_validation(request.data.get("name"))
+        if scheduled <= timezone.now():
+            raise ValidationError("Elegir una fecha y hora futuras para el lote.")
+        items = []
+        for index, row in enumerate(read_csv(request.FILES.get("file"), INVOICE_COLUMNS), 2):
+            try:
+                customer = Client.objects.get(document_type=int(row.pop("document_type")), document_number=row.pop("document_number"), active=True)
+            except (ValueError, Client.DoesNotExist):
+                raise ValidationError(f"Fila {index}: no existe un cliente activo con ese documento.") from None
+            items.append({**row, "client": customer.pk, "issue_date": timezone.localtime(scheduled).date().isoformat()})
+        items = normalized_items(items, scheduled)
+        from .messages import validate_content
+        subject, body = request.data.get("email_subject", ""), request.data.get("email_body", "")
+        validate_content(subject, body)
+        items = [{**item, "email_subject": subject, "email_body": body} for item in items]
+        if request.query_params.get("preview") == "true":
+            from .domain import calculate_amounts
+            return Response({"count": len(items), "items": items, "total": str(sum(calculate_amounts(i["net_amount"], i.get("vat_treatment", "exempt"))["total"] for i in items))})
+        batch = create_batch(name, scheduled, items, request.user)
+        return Response(self.get_serializer(batch).data, status=201)
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -98,3 +127,26 @@ class AlertViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = BillingAlert.objects.filter(resolved=False)
     serializer_class = AlertSerializer
     permission_classes = [BillingAccess]
+
+
+class EmailTemplateViewSet(viewsets.ModelViewSet):
+    queryset = EmailTemplate.objects.all()
+    serializer_class = EmailTemplateSerializer
+    permission_classes = [BillingAccess]
+    http_method_names = ["get", "post", "put", "patch", "head", "options"]
+
+    def perform_create(self, serializer):
+        template = serializer.save(created_by=self.request.user)
+        record(self.request.user, "email_template.created", template)
+
+    def perform_update(self, serializer):
+        template = serializer.save()
+        record(self.request.user, "email_template.updated", template)
+
+    @action(detail=False, methods=["post"])
+    def preview(self, request):
+        from .messages import render_content
+        from rest_framework import serializers
+        subject = serializers.CharField(max_length=180, allow_blank=True).run_validation(request.data.get("subject", ""))
+        body = serializers.CharField(max_length=10000, allow_blank=True).run_validation(request.data.get("body", ""))
+        return Response(render_content(subject, body, {"cliente": "Cliente de ejemplo", "periodo": "2026-11", "total": "ARS 121,00", "numero": "A 00001-00000001", "vencimiento": "10/12/2026", "concepto": "Servicios"}))

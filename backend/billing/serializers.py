@@ -2,7 +2,8 @@ import re
 from django.conf import settings
 from django.utils import timezone
 from rest_framework import serializers
-from .models import Client, Invoice, InvoiceBatch, RecurringPlan, RecurringAmount, RecurringRun, AuditEvent, BillingAlert
+from .models import Client, Invoice, InvoiceBatch, RecurringPlan, RecurringAmount, RecurringRun, AuditEvent, BillingAlert, EmailTemplate
+from .messages import validate_content
 from .domain import calculate_amounts
 from .validation import issuer_data, missing_data
 
@@ -80,6 +81,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
     def validate(self, data):
         if not (len(settings.ARCA_CUIT) == 11 and settings.ARCA_CUIT.isdigit()):
             raise serializers.ValidationError("Configurar ARCA_CUIT del emisor antes de programar facturas.")
+        validate_content(data.get("email_subject", ""), data.get("email_body", ""))
         if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", data["period"]):
             raise serializers.ValidationError("Período esperado: YYYY-MM.")
         if data["net_amount"] <= 0 or data["service_from"] > data["service_to"]:
@@ -142,6 +144,7 @@ class RecurringPlanSerializer(serializers.ModelSerializer):
         read_only_fields = ["created_by", "last_error"]
 
     def validate(self, data):
+        validate_content(data.get("email_subject", getattr(self.instance, "email_subject", "")), data.get("email_body", getattr(self.instance, "email_body", "")))
         def value(key):
             defaults = {"billing_day": 1, "due_days": 10, "amount_mode": "fixed", "active": False}
             return data.get(key, getattr(self.instance, key, defaults.get(key)))
@@ -170,3 +173,14 @@ class AlertSerializer(serializers.ModelSerializer):
     class Meta:
         model = BillingAlert
         fields = "__all__"
+
+
+class EmailTemplateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EmailTemplate
+        fields = "__all__"
+        read_only_fields = ["created_by", "updated_at"]
+
+    def validate(self, data):
+        validate_content(data.get("subject", getattr(self.instance, "subject", "")), data.get("body", getattr(self.instance, "body", "")))
+        return data

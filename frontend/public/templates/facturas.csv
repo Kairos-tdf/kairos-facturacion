@@ -1,0 +1,2 @@
+document_type,document_number,concept,period,invoice_type,net_amount,vat_treatment,service_from,service_to,due_date
+99,0,Servicio de ejemplo,2026-11,6,100.00,exempt,2026-11-01,2026-11-30,2026-12-10

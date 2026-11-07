@@ -2,13 +2,15 @@
 
 Servicio independiente para registrar clientes, programar y autorizar facturas de servicios ante ARCA, consultar resultados y descargar PDF. Stack: Django REST Framework, PostgreSQL, Vue, Nginx, Celery, RabbitMQ y Docker Compose.
 
-**Esta entrega usa exclusivamente homologación. No está habilitada para producción.** La primera versión cubre A/B en ARS con un concepto, exento de IVA por defecto y opción de agregar IVA 21%. Incluye archivo en Drive y envío SMTP del PDF. Recurrencias mensuales y RR. HH. quedan para una etapa posterior.
+**Esta entrega usa exclusivamente homologación. No está habilitada para producción.** Cubre A/B en ARS con un concepto, exento de IVA por defecto y opción de agregar IVA 21%. Incluye archivo en Drive, envío SMTP del PDF, lotes y recurrencias mensuales. La integración con RR. HH. queda para una etapa posterior.
 
 En esta instalación local la autorización de Drive ya fue completada y se comprobó una carga técnica desde Docker. Las nuevas instalaciones deben seguir `docs/DRIVE.md`.
 
 El correo de esta instalación está habilitado en modo de prueba: todos los nuevos envíos se redirigen a `eliaslipovetzky23@gmail.com`. El primer correo con PDF fue aceptado por Gmail desde `kairos.tdf.admi@gmail.com`. Ver `docs/CORREO.md` para configuración, estados y límites de reintento.
 
 ## Documentos
+
+- [Interfaz y flujos](docs/INTERFAZ-Y-FLUJOS.md): pantallas, calendario, CSV, login, registro y plantillas de correo.
 
 - [Revisión contable previa a producción](docs/REVISION-CONTABLE.md): criterios y casos para obtener la conformidad del contador.
 

@@ -84,19 +84,14 @@ def build_message(invoice, delivery):
     if not settings.EMAIL_TEST_RECIPIENT and not settings.EMAIL_CUSTOMER_DELIVERY_ENABLED:
         raise MailNotConfigured("El envío a clientes reales está deshabilitado.")
     filename = invoice_filename(invoice)
-    letter = "A" if invoice.invoice_type == 1 else "B"
-    identifier = f"{letter} {invoice.point_of_sale:05}-{invoice.number:08}"
+    from .messages import render_content, invoice_context
+    content = render_content(invoice.email_subject, invoice.email_body, invoice_context(invoice))
     message = EmailMessage()
     message["From"], message["To"] = delivery.sender, delivery.recipient
     message["Message-ID"] = delivery.message_id
     message["Date"] = format_datetime(timezone.now())
-    message["Subject"] = f"[PRUEBA - SIN VALIDEZ FISCAL] Kairos - Factura {identifier} - {invoice.period}"
-    message.set_content(
-        f"Hola {invoice.customer_snapshot['name']},\n\n"
-        f"Adjuntamos la factura de prueba {identifier}, correspondiente al período {invoice.period}.\n"
-        f"Importe total: ARS {amount(invoice.request_payload['ImpTotal'])}.\n\n"
-        "Este comprobante fue emitido en HOMOLOGACIÓN y NO tiene validez fiscal.\n"
-        "No corresponde realizar ningún pago por esta prueba.\n\nSaludos,\nKairos\n")
+    message["Subject"] = content["subject"]
+    message.set_content(content["body"])
     message.add_attachment(invoice_pdf(invoice), maintype="application", subtype="pdf", filename=filename)
     return message
 

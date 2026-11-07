@@ -30,6 +30,8 @@ class FiscalSequence(models.Model):
 
 
 class Invoice(models.Model):
+    email_subject = models.CharField(max_length=180, blank=True)
+    email_body = models.TextField(blank=True)
     batch = models.ForeignKey("InvoiceBatch", null=True, blank=True, on_delete=models.PROTECT, related_name="invoices")
     client = models.ForeignKey(Client, on_delete=models.PROTECT)
     customer_snapshot = models.JSONField(default=dict)
@@ -116,6 +118,8 @@ class InvoiceBatch(models.Model):
 
 
 class RecurringPlan(models.Model):
+    email_subject = models.CharField(max_length=180, blank=True)
+    email_body = models.TextField(blank=True)
     name = models.CharField(max_length=160)
     client = models.ForeignKey(Client, on_delete=models.PROTECT)
     concept = models.CharField(max_length=200)
@@ -179,3 +183,21 @@ class BillingAlert(models.Model):
 
     class Meta:
         ordering = ["-updated_at"]
+
+
+class EmailTemplate(models.Model):
+    name = models.CharField(max_length=120, unique=True)
+    subject = models.CharField(max_length=180)
+    body = models.TextField()
+    active = models.BooleanField(default=True)
+    created_by = models.ForeignKey("auth.User", on_delete=models.PROTECT)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+
+
+class AuthRateBucket(models.Model):
+    key = models.CharField(max_length=64, unique=True)
+    window_start = models.DateTimeField()
+    attempts = models.PositiveIntegerField(default=0)

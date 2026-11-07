@@ -103,3 +103,13 @@ Los tests con mocks comprueban el comportamiento ante respuestas simuladas. No s
 - PDF A: https://drive.google.com/file/d/14alQGAJ2av8RNn22pPQzZinv72wjkuJv/view
 - PDF B: https://drive.google.com/file/d/1qkcwiTypK2zQttIcqDxDtxzVINGxwV3F/view
 - API autenticado: invoices, batches, recurring-plans, alerts y audit responden 200 con host permitido y usuario administrativo.
+
+## Interfaz modular, CSV, calendario, mensajes y acceso — 7/11/2026
+
+- Backend: 82 tests; 81 correctos y 1 online omitido por diseño. Se verifican importación atómica, previa sin escrituras, borrador sin emisión, aprobación explícita, clientes inexistentes, duplicados, mensaje CSV, conservación de snapshots y CSRF de acceso anónimo.
+- Login/registro: contraseñas validadas, alta inactiva sin privilegios aunque se soliciten flags administrativos, cierre de sesión y límites de intentos persistidos en PostgreSQL.
+- Frontend: 4 tests de lógica correctos para paginación completa, zona horaria de Argentina, meses bisiestos y clasificación de eventos.
+- Chromium: 14 escenarios correctos, 7 en escritorio y 7 en móvil, con APIs simuladas: navegación, filtros, edición e historial, calendario a formulario, revisión/aprobación CSV, personalización de mensajes, login/logout y registro pendiente. Capturas revisadas visualmente. Sin desbordamiento horizontal de la página en las vistas verificadas.
+- Smoke real: login de la cuenta administrativa existente y lectura de las ocho pantallas contra el backend local, sin errores de API ni JavaScript; cierre de sesión comprobado. Sin crear clientes, facturas, cuentas ni envíos reales durante ese smoke.
+- Migración 0007 aplicada; comprobación de migraciones sin cambios pendientes. Docker compila con lock de npm y npm ci. Respaldo manual posterior a la migración generado correctamente.
+- La ampliación se prueba sin llamar a ARCA ni SMTP. Se conservan los tres comprobantes previos y el bloqueo de correo a clientes reales. Las pruebas anteriores de homologación se describen más arriba y no se repitieron para esta interfaz.

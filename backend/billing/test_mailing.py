@@ -57,6 +57,17 @@ class MailingTests(TestCase):
         self.smtp.send.assert_called_once()
         self.assertEqual(InvoiceEmail.objects.count(), 1)
 
+    def test_custom_message_is_used_without_removing_test_footer(self):
+        self.invoice.email_subject = "Tu factura de {{periodo}}"
+        self.invoice.email_body = "Hola {{cliente}}, gracias por confiar en Kairos. Total: {{total}}"
+        self.invoice.save()
+        deliver_invoice(self.invoice.pk, self.smtp)
+        message = self.smtp.send.call_args.args[0]
+        self.assertIn(self.invoice.period, message["Subject"])
+        self.assertIn("PRUEBA", message["Subject"])
+        self.assertIn("gracias por confiar", message.get_body().get_content())
+        self.assertIn("NO tiene validez fiscal", message.get_body().get_content())
+
     def test_uncertain_result_does_not_retry_or_reemit(self):
         self.smtp.send.side_effect = MailUncertain()
         with patch("billing.arca.ArcaClient.from_environment") as arca:

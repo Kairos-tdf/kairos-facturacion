@@ -1,5 +1,7 @@
 # Operación del piloto Kairos
 
+La interfaz ahora dispone de pantallas independientes, calendario, CSV con vista previa, login/registro y plantillas de correo. Ver [Interfaz y flujos](INTERFAZ-Y-FLUJOS.md).
+
 ## Datos obligatorios y avisos
 
 Si faltan datos del emisor o del cliente, no se emite ni se envía. Se validan razón social, identificación, domicilio, condición fiscal, correo y datos fiscales del emisor. La fecha de inicio debe ser válida. Los importes variables requieren aprobación para el período correspondiente: nunca se reemplazan por cero ni por el importe de otro mes.

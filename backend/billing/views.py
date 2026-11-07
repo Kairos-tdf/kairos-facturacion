@@ -1,5 +1,3 @@
-import csv
-import io
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.utils import timezone
@@ -21,26 +19,37 @@ class ClientViewSet(viewsets.ModelViewSet):
     serializer_class = ClientSerializer
     http_method_names = ["get", "post", "put", "head", "options"]
 
+    def perform_create(self, serializer):
+        client = serializer.save()
+        record(self.request.user, "client.created", client)
+
+    def perform_update(self, serializer):
+        previous = self.get_serializer(serializer.instance).data
+        client = serializer.save()
+        record(self.request.user, "client.updated", client, {"before": previous, "after": self.get_serializer(client).data})
+
     @action(detail=False, methods=["post"], url_path="import-csv")
     def import_csv(self, request):
-        file = request.FILES.get("file")
-        if not file or file.size > 2_000_000:
-            raise ValidationError("Adjuntar CSV UTF-8 de hasta 2 MB en el campo file.")
-        try:
-            reader = csv.DictReader(io.StringIO(file.read().decode("utf-8-sig")))
-            rows = list(reader)
-        except (UnicodeError, csv.Error):
-            raise ValidationError("Archivo CSV inválido; usar UTF-8 y separador coma.")
-        expected = {"name", "document_type", "document_number", "vat_condition", "address", "email", "active"}
-        if set(reader.fieldnames or []) != expected or not rows or len(rows) > 5000:
-            raise ValidationError("Encabezados o cantidad inválidos. Ver examples/clientes.csv (máximo 5000 filas).")
+        from .csv_import import read_csv, CLIENT_COLUMNS
+        rows = read_csv(request.FILES.get("file"), CLIENT_COLUMNS, limit=5000)
+        preview = request.query_params.get("preview") == "true"
+        seen = set()
         # All or nothing: a duplicate or invalid row rolls back the entire import.
         with transaction.atomic():
             for index, row in enumerate(rows, start=2):
                 serializer = self.get_serializer(data=row)
                 if not serializer.is_valid():
                     raise ValidationError({"row": index, "errors": serializer.errors})
-                serializer.save()
+                key = (serializer.validated_data["document_type"], serializer.validated_data["document_number"])
+                if key in seen:
+                    raise ValidationError(f"Fila {index}: documento repetido dentro del archivo.")
+                seen.add(key)
+                if not preview:
+                    serializer.save()
+            if not preview:
+                record(request.user, "clients.imported", request.user, {"count": len(rows)})
+        if preview:
+            return Response({"count": len(rows), "items": rows})
         return Response({"imported": len(rows)}, status=201)
 
 

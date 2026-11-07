@@ -1,0 +1,2 @@
+name,document_type,document_number,vat_condition,address,email,active
+Cliente de ejemplo,99,0,5,Domicilio de ejemplo,cliente@example.com,true

@@ -88,3 +88,17 @@ La administración dispone de conciliación con ARCA, corrección y reprogramaci
 Hay permisos diferenciados de consulta, operación y administración, respaldo diario PostgreSQL y verificación de restauración aislada. Se preparan plantillas de despliegue HTTPS y un informe de requisitos pendientes, sin activar producción. Los correos reales a clientes permanecen excluidos y todos los envíos del piloto se dirigen a la casilla de pruebas. Los avisos están en la aplicación, sin notificaciones de alerta por email todavía.
 
 Guía: [Operación del piloto](OPERACION.md).
+
+## Interfaz y experiencia de uso — ampliación del 7/11/2026
+
+La aplicación se organiza en Resumen, Clientes, Facturas, Calendario, Lotes e importaciones, Reglas mensuales, Plantillas de correo y Avisos e historial, con navegación y presentación adaptable en tonos azules.
+
+El usuario confirmó que la misma persona puede cargar, revisar y aprobar CSV y facturación. La importación de facturas nunca emite directamente: valida, permite revisar, guarda un borrador y requiere aprobación explícita. Se incorpora edición de clientes, historial por cliente, búsqueda y filtros de comprobantes y totales mensuales por fecha de emisión.
+
+El calendario distingue facturas, borradores y próximas reglas activas, en hora de Argentina. Seleccionar un día permite programar una emisión. Los totales separan autorizadas y pendientes; el alcance sigue excluyendo cobros y saldos.
+
+Se incorporan mensajes de correo personalizados y plantillas reutilizables. Cada factura guarda una copia de su mensaje para evitar cambios retroactivos al editar una plantilla. El texto puede usar variables acotadas de cliente y facturación, con vista previa y conservación obligatoria de la advertencia de homologación.
+
+Login y registro están integrados en la app. Por tratarse de un servicio interno con datos fiscales, registrarse genera una cuenta pendiente, sin permisos ni acceso automático. Un administrador debe activarla y asignar su rol. El registro no habilita envíos reales ni producción fiscal.
+
+Los detalles de formato CSV, acceso y operación están en [Interfaz y flujos](INTERFAZ-Y-FLUJOS.md).
