@@ -7,6 +7,7 @@ from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction, IntegrityError
 from django.utils import timezone
+from django.http import JsonResponse
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.debug import sensitive_post_parameters
@@ -17,6 +18,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import AuthRateBucket
 from .audit import record
+
+
+def csrf_failure(request, reason=""):
+    return JsonResponse({"detail": "No se pudo verificar la seguridad de la sesión. Recargá la página y volvé a intentar."}, status=403)
 
 
 def rate_limit(request, scope, limit):

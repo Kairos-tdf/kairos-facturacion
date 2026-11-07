@@ -113,3 +113,9 @@ Los tests con mocks comprueban el comportamiento ante respuestas simuladas. No s
 - Smoke real: login de la cuenta administrativa existente y lectura de las ocho pantallas contra el backend local, sin errores de API ni JavaScript; cierre de sesión comprobado. Sin crear clientes, facturas, cuentas ni envíos reales durante ese smoke.
 - Migración 0007 aplicada; comprobación de migraciones sin cambios pendientes. Docker compila con lock de npm y npm ci. Respaldo manual posterior a la migración generado correctamente.
 - La ampliación se prueba sin llamar a ARCA ni SMTP. Se conservan los tres comprobantes previos y el bloqueo de correo a clientes reales. Las pruebas anteriores de homologación se describen más arriba y no se repitieron para esta interfaz.
+
+## Corrección del login por 127.0.0.1 — 7/11/2026
+
+Nginx conservaba el nombre del host pero descartaba el puerto al reenviar a Django. Esto rechazaba el origen http://127.0.0.1:8081 en la comprobación CSRF. Se conserva ahora Host con su puerto mediante $http_host, tanto en el proxy local como en la plantilla de producción. CSRF permanece habilitado y sus rechazos devuelven JSON con una explicación legible.
+
+Ocho tests de autenticación correctos, incluidos origen local con puerto y rechazo de un origen externo. Login y logout reales de la cuenta de prueba comprobados mediante Chromium en localhost:8081 y 127.0.0.1:8081, sin emitir facturas ni enviar correos.

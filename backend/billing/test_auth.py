@@ -60,3 +60,13 @@ class SessionAuthTests(TestCase):
         AuthRateBucket.objects.update(attempts=20)
         response = self.api.post("/api/login/", {"username": "x", "password": "x"}, format="json", **headers)
         self.assertEqual(response.status_code, 429)
+
+    def test_loopback_origin_with_nonstandard_port_is_allowed(self):
+        headers = self.csrf()
+        response = self.api.post("/api/login/", {"username": "operador", "password": self.password}, format="json", HTTP_HOST="127.0.0.1:8081", HTTP_ORIGIN="http://127.0.0.1:8081", **headers)
+        self.assertEqual(response.status_code, 200, response.content)
+
+    def test_untrusted_origin_stays_blocked_and_returns_readable_json(self):
+        response = self.api.post("/api/login/", {"username": "operador", "password": self.password}, format="json", HTTP_HOST="127.0.0.1:8081", HTTP_ORIGIN="http://untrusted.example", **self.csrf())
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("Recargá la página", response.json()["detail"])
