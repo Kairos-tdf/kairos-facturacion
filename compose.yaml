@@ -1,0 +1,76 @@
+name: kairos
+x-app: &app
+  build: ./backend
+  env_file: .env
+  volumes:
+    - ./secrets:/run/secrets:ro
+    - media:/app/media
+  depends_on:
+    db:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+  restart: unless-stopped
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./ops:/ops:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, ping]
+      interval: 10s
+      retries: 20
+    restart: unless-stopped
+  backend:
+    <<: *app
+  worker:
+    <<: *app
+    command: celery -A config worker --loglevel=info --concurrency=2
+  beat:
+    <<: *app
+    command: celery -A config beat --loglevel=info --schedule=/app/media/celerybeat-schedule
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${KAIROS_WEB_PORT:-8080}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+  backup:
+    profiles: [ops]
+    image: postgres:17-alpine
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_INTERVAL_SECONDS: 86400
+    volumes:
+      - ./ops:/ops:ro
+      - ./backups:/backups
+    command: [sh, /ops/backup.sh]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  postgres:
+  rabbitmq:
+  media:

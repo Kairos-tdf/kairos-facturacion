@@ -1,0 +1,73 @@
+nececito hacer una integracion con este servicio de arca
+
+file:///C:/Users/elias/Downloads/wsfev1-RG-4291.pdf
+
+el sistema tiene que ser capaz de guardar los socios a los que le vamos a realizar las facturas
+
+el sistema tiene que ser capaz de crear cargas programadas de facturas
+
+tiene que facilitar el almacenamiento de las facturas en drive donde la administracion tiene los datos
+
+tiene que ser capaz de mandar mails a los asociados con su factura apropiada. 
+
+
+Cuestiones a definir
+=========================================================================================================================================================================================
+1. Definir quién factura y qué se factura. CUIT emisor, condición fiscal, punto de venta, tipos de comprobante y conceptos: cuota social, servicios u otros. También si se manejará una sola entidad o varias. WSFEv1 permite autorizar comprobantes sin detalle de ítems; el detalle que aparezca en la factura debe resolverse en la herramienta. Documentación oficial de ARCA (https://www.arca.gob.ar/ws/documentacion/ws-factura-electronica.asp).
+
+2. Precisar los datos de los socios. Número de socio, nombre o razón social, documento/CUIT, condición frente al IVA, domicilio, correo, estado activo/inactivo y cuota o categoría. Definir campos obligatorios, validaciones, importación desde planilla y prevención de duplicados.
+
+3. Explicar qué significa “cargas programadas”. ¿Facturar todos los meses? ¿En qué fecha? ¿A todos los socios activos o por grupos? ¿Con importe fijo o variable? ¿Qué pasa con altas, bajas y cambios de cuota? Recomiendo una vista previa del lote y aprobación manual para la primera versión.
+
+4. Prevenir facturas duplicadas. Este es uno de los requisitos más importantes: si ARCA autoriza una factura pero se corta la conexión antes de recibir la respuesta, la herramienta debe consultar qué ocurrió antes de volver a emitir. También debe impedir que ejecutar dos veces una programación facture dos veces el mismo concepto y período.
+
+5. Separar emisión, archivo y envío. Una factura puede estar autorizada aunque falle Drive o el correo. Cada etapa necesita su propio estado y reintento. Reenviar el mail o volver a subir el PDF nunca debe generar otra factura.
+
+6. Incluir la generación del PDF. No asumir que la integración entregará el documento listo para enviar. Especificar su diseño, datos fiscales, CAE, vencimiento y QR según corresponda. Los datos del comprobante deben conservarse como fueron emitidos, aunque después cambie la ficha del socio.
+
+7. Concretar Drive y correo. Definir cuenta/carpeta de destino, permisos, estructura por año y mes, nombres de archivo, remitente, asunto, texto y adjuntos. Registrar errores y permitir reenvíos. También aclarar dónde se guardarán los datos operativos: recomiendo una base de datos y usar Drive para los documentos.
+
+8. Agregar operación y control. Usuarios y permisos, historial de acciones, copias de seguridad, protección de certificados, alertas por vencimiento y un panel de facturas pendientes, rechazadas, archivadas y enviadas.
+
+También dejaría explícito si quedan dentro del alcance notas de crédito/débito, cobranzas y seguimiento de deuda. Son funciones distintas de emitir y enviar facturas.
+=======================================================================================================================================================================
+Respuestas borrados
+
+Una empresa pymes factura, facturamos a nuestros clientes a los que proveemos servicios, hacemos conprobantes A y B, el CUIT emisor no lo tengo aun. MAnejamos una sola entidad que factura
+
+los datos de los socios se guardan en  una db o se pueden ingresar por csv en un formato particular a definir
+
+carga programada me refiero a mandar las facturas en una fecha definida a los socios que se requiera con importes fijos y variables 
+
+si que se peveean las facturas duplicadas
+
+las 5 me parece correcto.
+
+6 si mal no recuerdo arca no genera facturas en pdf eso lo tiene que poder hacer el sistema, puede usar alguna libreria externa
+
+el drive se configura despues
+
+si agregar operaciones manuales
+
+
+el objetivo es que se mande todo automaticamente a arca, lo demas puede ser manual aunque no sea deseable pero hay mucha flexibilidad ahi, todas las variables que no estan definidas metelas a un env o algun json o ymal para que pueda ser configurable
+=======================================================================================================================================================================
+Decisiones tecnicas
+
+- Base de datos: PostgreSQL.
+- Backend: Django con Django REST Framework, exponiendo una API REST.
+- Frontend: Vue.
+- Despliegue mediante Docker, con Nginx como proxy reverso.
+- El sistema de facturacion sera un servicio independiente.
+- A futuro se contempla una integracion con Recursos Humanos para obtener las horas realizadas y calcular importes variables de los servicios. Esta integracion no forma parte de la primera version; debe considerarse al disenar los datos y la API.
+
+Recomendaciones tecnicas pendientes de definir
+
+- Usar Docker Compose para ejecutar servicios separados: PostgreSQL, backend, frontend/Nginx y procesos de tareas programadas y en segundo plano.
+- Ejecutar la emision programada fuera de las peticiones HTTP, con trabajos persistentes, control de concurrencia y recuperacion tras reinicios. La tecnologia de cola y planificador queda por definir.
+- Mantener los datos propios de facturacion en su base de datos. La futura integracion con Recursos Humanos se realizara mediante una interfaz explicita, sin depender de sus tablas internas.
+- Para importes variables, conservar periodo, cantidad de horas, tarifa, ajustes, moneda, importe calculado y referencia al origen. Los datos utilizados en una factura emitida deben permanecer inmutables aunque cambien las horas o tarifas en el sistema de origen.
+- Prever un identificador externo y origen para los registros importados, permitiendo evitar duplicados y rastrear los datos recibidos de Recursos Humanos.
+- Usar tipos decimales para importes y tarifas, y definir reglas de precision y redondeo.
+- Guardar secretos y parametros del entorno fuera del codigo; conservar datos de negocio y programaciones en PostgreSQL.
+- Persistir la base de datos y los archivos necesarios fuera del ciclo de vida de los contenedores, con copias de seguridad y restauracion verificable.

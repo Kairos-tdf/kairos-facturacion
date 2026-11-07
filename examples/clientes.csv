@@ -1,0 +1,2 @@
+name,document_type,document_number,vat_condition,address,email,active
+Cliente de prueba,80,20123456786,1,Calle de ejemplo 123,pruebas@example.com,true
