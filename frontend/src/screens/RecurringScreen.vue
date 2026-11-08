@@ -8,6 +8,7 @@ import UiCard from "../components/UiCard.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import EmptyState from "../components/EmptyState.vue";
 import MessageEditor from "../components/MessageEditor.vue";
+import ServiceDetailsFields from "../components/ServiceDetailsFields.vue";
 const { data, run, busy } = useBilling(),
   { selection } = useNavigation();
 const editing = ref(null),
@@ -28,6 +29,9 @@ const fresh = () => ({
   active: false,
   email_subject: "",
   email_body: "",
+  service_location: "",
+  contract_reference: "",
+  payment_terms: "",
 });
 const form = ref(fresh()),
   amount = ref({ plan: "", period: dateKey().slice(0, 7), net_amount: "" });
@@ -163,6 +167,7 @@ if (selection.value?.plan) edit(selection.value.plan);
         regla</label
       >
       <MessageEditor v-model="form" />
+      <ServiceDetailsFields v-model="form" />
       <div class="form-actions full">
         <button type="button" class="button secondary" @click="open = false">
           Cerrar</button

@@ -30,6 +30,9 @@ class FiscalSequence(models.Model):
 
 
 class Invoice(models.Model):
+    service_location = models.CharField(max_length=240, blank=True)
+    contract_reference = models.CharField(max_length=100, blank=True)
+    payment_terms = models.CharField(max_length=120, blank=True)
     email_subject = models.CharField(max_length=180, blank=True)
     email_body = models.TextField(blank=True)
     batch = models.ForeignKey("InvoiceBatch", null=True, blank=True, on_delete=models.PROTECT, related_name="invoices")
@@ -118,6 +121,9 @@ class InvoiceBatch(models.Model):
 
 
 class RecurringPlan(models.Model):
+    service_location = models.CharField(max_length=240, blank=True)
+    contract_reference = models.CharField(max_length=100, blank=True)
+    payment_terms = models.CharField(max_length=120, blank=True)
     email_subject = models.CharField(max_length=180, blank=True)
     email_body = models.TextField(blank=True)
     name = models.CharField(max_length=160)

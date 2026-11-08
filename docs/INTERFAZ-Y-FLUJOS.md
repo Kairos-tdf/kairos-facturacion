@@ -44,6 +44,12 @@ document_type,document_number,concept,period,invoice_type,net_amount,vat_treatme
 
 Máximo 2 MB y 500 filas. El cliente debe existir y estar activo. Usar períodos `YYYY-MM`, fechas `YYYY-MM-DD`, tipo 1 para A o 6 para B, neto con punto decimal y tratamiento `exempt` o `vat_21`. Las fechas del ejemplo deben ajustarse al período real.
 
+Se pueden agregar al final las columnas opcionales `hours,hourly_rate,service_location,contract_reference,payment_terms`. Las diez columnas originales siguen siendo válidas. Si se completan horas, la tarifa también es obligatoria y el neto debe coincidir con el cálculo redondeado a dos decimales. Vaciar ambas columnas representa un servicio cerrado de cantidad 1.
+
+El botón **Ver formato y ejemplo** muestra las columnas, requisitos, formatos y filas ficticias antes de seleccionar un archivo. La plantilla descargable se genera con el mismo esquema del importador y fechas de ejemplo actualizadas. Hay ejemplos de abono y de limpieza por horas. Ver [Campos de facturación de limpieza](FACTURACION-LIMPIEZA.md).
+
+Clientes y Facturas permiten exportar los resultados filtrados a CSV. El CSV de facturas contiene datos del servicio, no es una constancia de autorización ni sustituye el PDF fiscal. Exportar no emite ni modifica registros; reimportar conserva las validaciones contra duplicados y necesita aprobación.
+
 Ingresar nombre y fecha/hora de programación del lote. Esa fecha se aplica a todas las filas y determina la fecha de emisión. El mensaje de correo seleccionado también se copia a todas las filas; las variables se resuelven para cada cliente y comprobante.
 
 El flujo es **validar → revisar previa → guardar borrador → revisar lote → aprobar y programar**. Validar o guardar un borrador no crea facturas emitibles. Aprobar vuelve a validar los datos actuales y crea todas las facturas en una transacción. No se aprueba parcialmente un archivo.

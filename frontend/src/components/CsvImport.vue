@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { useBilling } from "../composables/useBilling";
 import AppIcon from "./AppIcon.vue";
 import { money } from "../lib/dates";
+import CsvFormatGuide from "./CsvFormatGuide.vue";
 const props = defineProps({
   resource: String,
   template: String,
@@ -73,10 +74,14 @@ async function commit() {
           filas.
         </p>
       </div>
-      <a class="button secondary small" :href="template" download
+      <a
+        class="button secondary small"
+        :href="`/api/${resource}/csv-template/`"
+        download
         >Descargar plantilla</a
       >
     </div>
+    <CsvFormatGuide :resource="resource" />
     <slot />
     <div class="upload-zone">
       <AppIcon name="upload" /><label

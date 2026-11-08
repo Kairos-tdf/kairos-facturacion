@@ -1,2 +1,3 @@
-document_type,document_number,concept,period,invoice_type,net_amount,vat_treatment,service_from,service_to,due_date
-99,0,Servicio de ejemplo,2026-11,6,100.00,exempt,2026-11-01,2026-11-30,2026-12-10
+document_type,document_number,concept,period,invoice_type,net_amount,vat_treatment,service_from,service_to,due_date,hours,hourly_rate,service_location,contract_reference,payment_terms
+99,0,Ejemplo - Abono de limpieza,2026-10,6,150000.00,exempt,2026-10-01,2026-10-31,2026-11-20,,,Oficinas sede Centro,LIM-001,Cuenta corriente
+99,0,Ejemplo - Limpieza por horas,2026-10,6,24000.00,exempt,2026-10-01,2026-10-31,2026-11-20,16.00,1500.00,Oficinas sede Centro,LIM-001,Cuenta corriente

@@ -102,3 +102,13 @@ Se incorporan mensajes de correo personalizados y plantillas reutilizables. Cada
 Login y registro están integrados en la app. Por tratarse de un servicio interno con datos fiscales, registrarse genera una cuenta pendiente, sin permisos ni acceso automático. Un administrador debe activarla y asignar su rol. El registro no habilita envíos reales ni producción fiscal.
 
 Los detalles de formato CSV, acceso y operación están en [Interfaz y flujos](INTERFAZ-Y-FLUJOS.md).
+
+## Servicios de limpieza y CSV — 8/11/2026
+
+Se confirman dos modalidades: abono o trabajo cerrado con cantidad 1 y unidad servicio; y facturación por horas con tarifa neta. No se agregan unidades de jornadas ni metros cuadrados. Horas y tarifa se cargan juntas y su producto, redondeado a dos decimales, debe coincidir con el neto.
+
+Se agregan lugar del servicio, referencia de contrato/orden y condición de venta. Son datos opcionales o recomendados para mantener compatibilidad, se conservan en cada factura y se muestran en el PDF. Se pueden definir también en las reglas mensuales.
+
+Las pantallas de CSV permiten consultar el formato, obligatoriedad, explicación y ejemplos antes de cargar archivos. Las plantillas descargables y el importador comparten esquema. Se mantienen las diez columnas anteriores y se admiten cinco columnas opcionales adicionales. Clientes y facturas permiten exportar los resultados filtrados.
+
+Detalle de campos y alcance: [Facturación de limpieza](FACTURACION-LIMPIEZA.md).

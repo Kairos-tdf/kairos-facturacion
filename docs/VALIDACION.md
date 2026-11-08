@@ -119,3 +119,12 @@ Los tests con mocks comprueban el comportamiento ante respuestas simuladas. No s
 Nginx conservaba el nombre del host pero descartaba el puerto al reenviar a Django. Esto rechazaba el origen http://127.0.0.1:8081 en la comprobación CSRF. Se conserva ahora Host con su puerto mediante $http_host, tanto en el proxy local como en la plantilla de producción. CSRF permanece habilitado y sus rechazos devuelven JSON con una explicación legible.
 
 Ocho tests de autenticación correctos, incluidos origen local con puerto y rechazo de un origen externo. Login y logout reales de la cuenta de prueba comprobados mediante Chromium en localhost:8081 y 127.0.0.1:8081, sin emitir facturas ni enviar correos.
+
+## Limpieza: campos de servicio, ejemplos y exportes CSV — 8/11/2026
+
+- Migración 0008 aplicada: lugar de servicio, referencia de contrato/orden y condición de venta para facturas y reglas mensuales; campos vacíos por defecto para los registros anteriores.
+- Se exponen horas y tarifa en formulario y CSV. El neto se calcula con aritmética entera en la interfaz y se valida con Decimal en el backend. Abonos y trabajos cerrados conservan cantidad 1 y unidad servicio.
+- Backend: 91 tests, 90 correctos y 1 online omitido. Incluyen PDF con lugar/referencia/condición, validación de horas, columnas opcionales vacías, ejemplos descargados que efectivamente se importan como borrador y exportes filtrados con protección frente a fórmulas de planilla.
+- Frontend: 5 tests de lógica correctos; Chromium: 18 escenarios correctos en escritorio y móvil, incluida carga por horas, cambio a servicio cerrado y consulta del formato antes de seleccionar un archivo.
+- Smoke local real: lectura de ocho pantallas, formato de clientes y formato de facturas obtenido del backend, sin errores. Sin importar los ejemplos ni emitir o enviar comprobantes.
+- Se mantiene compatibilidad con CSV de las diez columnas originales. Los ejemplos y metadatos se generan desde un esquema común y los nuevos CSV agregan horas, tarifa, lugar, referencia y condición de venta.

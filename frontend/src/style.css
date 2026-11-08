@@ -274,6 +274,20 @@
     font-size: 54px;
   }
 }
+.csv-format-guide {
+  margin: 12px 0 20px;
+}
+.example-heading {
+  margin-top: 24px;
+}
+pre.csv-example-text {
+  max-width: none;
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre;
+  padding: 14px;
+  background: #f1f5fc;
+}
 :root {
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
   color: #1c3154;

@@ -21,7 +21,7 @@ def reason(data):
 
 def invoice_input(invoice):
     fields = ("concept", "period", "invoice_type", "net_amount", "vat_treatment", "hours", "hourly_rate",
-              "issue_date", "service_from", "service_to", "due_date", "scheduled_at", "source", "external_id", "email_subject", "email_body")
+              "issue_date", "service_from", "service_to", "due_date", "scheduled_at", "source", "external_id", "email_subject", "email_body", "service_location", "contract_reference", "payment_terms")
     return {**{field: getattr(invoice, field) for field in fields}, "client": invoice.client_id}
 
 
@@ -68,7 +68,7 @@ def correct(invoice_id, actor, data, client=None):
         if invoice.number is not None and client.consult(invoice.point_of_sale, invoice.invoice_type, invoice.number) is not None:
             raise ValidationError("El número existe en ARCA; consultar/reconciliar, no corregir su contenido.")
         allowed = {"client", "concept", "period", "net_amount", "vat_treatment", "hours", "hourly_rate",
-                   "issue_date", "service_from", "service_to", "due_date", "scheduled_at", "email_subject", "email_body"}
+                   "issue_date", "service_from", "service_to", "due_date", "scheduled_at", "email_subject", "email_body", "service_location", "contract_reference", "payment_terms"}
         before = {"input": invoice_input(invoice), "request": invoice.request_payload, "status": invoice.status}
         payload = {**invoice_input(invoice), **{k: v for k, v in data.items() if k in allowed}}
         serializer = InvoiceSerializer(invoice, data=payload)

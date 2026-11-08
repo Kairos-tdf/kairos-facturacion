@@ -64,6 +64,41 @@ async function fixtures(page) {
           body: "Hola Cliente de ejemplo, gracias por confiar en Kairos.",
         },
       });
+    if (path.endsWith("/csv-format/"))
+      return route.fulfill({
+        json: {
+          columns: [
+            {
+              key: "concept",
+              label: "Descripción del servicio",
+              required: true,
+              description: "Texto del servicio.",
+            },
+            {
+              key: "hours",
+              label: "Horas",
+              required: false,
+              description: "Opcional. Se completa junto con hourly_rate.",
+            },
+            {
+              key: "hourly_rate",
+              label: "Tarifa",
+              required: false,
+              description: "Precio neto por hora.",
+            },
+          ],
+          sample_rows: [
+            {
+              concept: "Ejemplo - Limpieza por horas",
+              hours: "16.00",
+              hourly_rate: "1500.00",
+            },
+          ],
+          csv: "concept,hours,hourly_rate\nEjemplo - Limpieza por horas,16.00,1500.00",
+          max_rows: 500,
+          note: "Datos ficticios de ejemplo.",
+        },
+      });
     if (method !== "GET")
       writes.push({ path, body: route.request().postData(), method });
     if (path.includes("import-csv")) {
@@ -311,4 +346,58 @@ test("templates can be applied and customized on a new invoice", async ({
   await expect(page.locator(".mail-preview")).toContainText(
     "NO tiene validez fiscal",
   );
+});
+
+test("cleaning invoice switches between one service and hourly calculation", async ({
+  page,
+}) => {
+  await fixtures(page);
+  await navigate(page, "Facturas");
+  await page
+    .getByRole("button", { name: "Nueva factura", exact: false })
+    .click();
+  await page.getByLabel(/^Forma de calcular el servicio/).selectOption("hours");
+  await page.getByLabel("Horas realizadas", { exact: true }).fill("16");
+  await page.getByLabel(/^Tarifa neta por hora/).fill("1500");
+  await expect(
+    page.getByLabel("Importe neto · ARS", { exact: true }),
+  ).toHaveValue("24000.00");
+  await expect(
+    page.getByLabel("Importe neto · ARS", { exact: true }),
+  ).toHaveAttribute("readonly", "");
+  await page.getByLabel(/^Lugar del servicio/).fill("Sede Centro");
+  await page.getByLabel(/^Contrato \/ orden de compra/).fill("LIM-001");
+  await page.getByLabel(/^Condición de venta/).fill("Cuenta corriente");
+  await page.getByLabel(/^Forma de calcular el servicio/).selectOption("fixed");
+  await expect(
+    page.getByLabel("Horas realizadas", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByLabel("Importe neto · ARS", { exact: true }),
+  ).not.toHaveAttribute("readonly");
+});
+
+test("CSV example is visible before selecting a file and export follows filters", async ({
+  page,
+}) => {
+  const writes = await fixtures(page);
+  await navigate(page, "Lotes e importaciones");
+  await page
+    .getByRole("button", { name: "Ver formato y ejemplo", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Formato aceptado" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Ejemplo - Limpieza por horas", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Descargar este ejemplo" }),
+  ).toHaveAttribute("href", "/api/batches/csv-template/");
+  expect(writes).toHaveLength(0);
+  await navigate(page, "Facturas");
+  await page.getByLabel(/^Estado/).selectOption("pending");
+  await expect(
+    page.getByRole("link", { name: "Exportar CSV", exact: true }),
+  ).toHaveAttribute("href", /status=pending/);
 });

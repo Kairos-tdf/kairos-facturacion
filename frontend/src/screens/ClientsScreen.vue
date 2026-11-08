@@ -25,6 +25,16 @@ const fresh = () => ({
   active: true,
 });
 const form = ref(fresh());
+const exportUrl = computed(
+  () =>
+    "/api/clients/export-csv/?" +
+    new URLSearchParams({
+      search: search.value,
+      ...(state.value === "all"
+        ? {}
+        : { active: String(state.value === "active") }),
+    }),
+);
 const filtered = computed(() =>
   data.clients.filter(
     (c) =>
@@ -120,7 +130,12 @@ async function save() {
     </form></UiCard
   >
   <UiCard title="Directorio de clientes"
-    ><div class="filters">
+    ><template #actions
+      ><a class="button secondary small" :href="exportUrl" download
+        >Exportar resultados CSV</a
+      ></template
+    >
+    <div class="filters">
       <label class="search-field"
         >Buscar<input
           type="search"

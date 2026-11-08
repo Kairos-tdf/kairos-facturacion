@@ -6,7 +6,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
-from .csv_import import CLIENT_COLUMNS, INVOICE_COLUMNS
+from .csv_import import CLIENT_COLUMNS, INVOICE_COLUMNS, INVOICE_OPTIONAL_COLUMNS
 from .models import Client, Invoice, InvoiceBatch
 
 
@@ -104,3 +104,76 @@ class CsvImportTests(TestCase):
         self.assertEqual(response.status_code, 200, response.data)
         invoice.refresh_from_db()
         self.assertEqual(invoice.customer_snapshot["name"], "Cliente")
+
+    def extended(self, extra, amount="100.00"):
+        return self.api.post("/api/batches/import-csv/", {"name": "Limpieza", "scheduled_at": self.schedule.isoformat(), "file": self.upload(INVOICE_COLUMNS + INVOICE_OPTIONAL_COLUMNS, [self.invoice_row(amount=amount) + extra])}, format="multipart")
+
+    def test_cleaning_hours_and_service_details_survive_approval_and_pdf(self):
+        response = self.extended(["2.00", "50.00", "Sede Centro", "LIM-001", "Cuenta corriente"])
+        self.assertEqual(response.status_code, 201, response.data)
+        response = self.api.post(f"/api/batches/{response.data['id']}/approve/", {})
+        self.assertEqual(response.status_code, 200, response.data)
+        invoice = Invoice.objects.get()
+        self.assertEqual(str(invoice.hours), "2.00")
+        self.assertEqual(invoice.service_location, "Sede Centro")
+        self.assertEqual(invoice.contract_reference, "LIM-001")
+        from .services import detail_for
+        from .pdf import invoice_pdf
+        from pypdf import PdfReader
+        invoice.number, invoice.cae, invoice.cae_expiry = 1, "12345678901234", "20261231"
+        invoice.request_payload = detail_for(invoice, 1)
+        text = PdfReader(io.BytesIO(invoice_pdf(invoice))).pages[0].extract_text()
+        for fragment in ["Sede Centro", "LIM-001", "Cuenta corriente", "horas"]:
+            self.assertIn(fragment, text)
+
+    def test_hours_need_positive_pair_and_matching_net(self):
+        for extra in [["2.00", "", "", "", ""], ["0", "50", "", "", ""], ["2", "60", "", "", ""]]:
+            response = self.extended(extra)
+            self.assertEqual(response.status_code, 400, response.data)
+        self.assertFalse(InvoiceBatch.objects.exists())
+
+    def test_closed_service_accepts_empty_optional_hours(self):
+        response = self.extended(["", "", "Sede", "", "Contado"])
+        self.assertEqual(response.status_code, 201, response.data)
+        item = InvoiceBatch.objects.get().items[0]
+        self.assertIsNone(item["hours"])
+        self.assertIsNone(item["hourly_rate"])
+
+    def test_downloadable_examples_match_documented_columns_and_can_be_imported(self):
+        Client.objects.create(name="Consumidor de prueba", document_type=99, document_number="0", vat_condition=5, address="Prueba", email="test@example.com")
+        guide = self.api.get("/api/batches/csv-format/").data
+        download = self.api.get("/api/batches/csv-template/")
+        reader = csv.DictReader(io.StringIO(download.content.decode("utf-8-sig")))
+        rows = list(reader)
+        self.assertEqual(reader.fieldnames, [column["key"] for column in guide["columns"]])
+        self.assertEqual(len(rows), 2)
+        response = self.api.post("/api/batches/import-csv/", {"name": "Desde ejemplo", "scheduled_at": self.schedule.isoformat(), "file": SimpleUploadedFile("ejemplo.csv", download.content)}, format="multipart")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertFalse(Invoice.objects.exists())
+
+    def test_invoice_export_respects_filters_and_includes_service_fields(self):
+        created = self.extended(["2", "50", "Sede Centro", "LIM-001", "Contado"])
+        self.api.post(f"/api/batches/{created.data['id']}/approve/", {})
+        invoice = Invoice.objects.get()
+        response = self.api.get(f"/api/invoices/export-csv/?client={self.customer.pk}&status=pending&search=Servicio&month={self.day[:7]}")
+        self.assertEqual(response.status_code, 200)
+        rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["service_location"], invoice.service_location)
+        self.assertEqual(rows[0]["hours"], "2.00")
+        response = self.api.get("/api/invoices/export-csv/?status=authorized")
+        self.assertEqual(list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig")))), [])
+
+    def test_client_export_filters_and_escapes_spreadsheet_formulas(self):
+        self.customer.name = "=1+1"
+        self.customer.save()
+        response = self.api.get("/api/clients/export-csv/?search=1%2B1&active=true")
+        rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["name"], "'=1+1")
+        self.assertEqual(rows[0]["active"], "true")
+
+    def test_csv_guides_and_exports_require_authentication(self):
+        self.api.force_authenticate(user=None)
+        for path in ["clients/csv-format", "batches/csv-template", "clients/export-csv", "invoices/export-csv"]:
+            self.assertEqual(self.api.get(f"/api/{path}/").status_code, 403)

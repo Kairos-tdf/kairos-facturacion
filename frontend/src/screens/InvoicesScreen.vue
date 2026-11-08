@@ -19,6 +19,9 @@ import ActionDialog from "../components/ActionDialog.vue";
 const { data, run, busy } = useBilling(),
   { selection, go } = useNavigation();
 const filters = ref({ search: "", status: "", month: "", client: "" });
+const exportUrl = computed(
+  () => "/api/invoices/export-csv/?" + new URLSearchParams(filters.value),
+);
 const open = ref(Boolean(selection.value?.create || selection.value?.date)),
   editing = ref(null),
   reason = ref("");
@@ -130,6 +133,7 @@ async function confirm(reason) {
       <p>Seguí cada emisión, desde la programación hasta el envío.</p>
     </div>
     <div class="button-group">
+      <a class="button secondary" :href="exportUrl" download>Exportar CSV</a>
       <button class="button secondary" @click="go('/lotes')">
         Importar CSV</button
       ><button class="button" @click="create">+ Nueva factura</button>
@@ -202,6 +206,28 @@ async function confirm(reason) {
       </button></template
     >
     <div class="detail-grid">
+      <div>
+        <span>Cantidad y unidad</span
+        ><strong>{{
+          detail.hours ? `${detail.hours} horas` : "1 servicio"
+        }}</strong>
+      </div>
+      <div>
+        <span>Precio unitario neto</span
+        ><strong>{{ money(detail.hourly_rate || detail.net_amount) }}</strong>
+      </div>
+      <div>
+        <span>Lugar del servicio</span
+        ><strong>{{ detail.service_location || "No indicado" }}</strong>
+      </div>
+      <div>
+        <span>Contrato / orden</span
+        ><strong>{{ detail.contract_reference || "No indicado" }}</strong>
+      </div>
+      <div>
+        <span>Condición de venta</span
+        ><strong>{{ detail.payment_terms || "No informada" }}</strong>
+      </div>
       <div>
         <span>Cliente</span><strong>{{ detail.customer_snapshot.name }}</strong>
       </div>

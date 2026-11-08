@@ -62,6 +62,7 @@ def generate_due_plans(now=None):
                         "client": plan.client_id, "concept": plan.concept, "period": period,
                         "invoice_type": plan.invoice_type, "vat_treatment": plan.vat_treatment, "net_amount": str(amount),
                         "email_subject": plan.email_subject, "email_body": plan.email_body,
+                        "service_location": plan.service_location, "contract_reference": plan.contract_reference, "payment_terms": plan.payment_terms,
                         "issue_date": scheduled.date().isoformat(), "service_from": period_date.isoformat(),
                         "service_to": month_date(period_date.year, period_date.month, 31).isoformat(),
                         "due_date": max(scheduled.date()+timedelta(days=plan.due_days), month_date(period_date.year, period_date.month, 31)).isoformat(),

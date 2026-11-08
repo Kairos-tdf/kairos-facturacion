@@ -1,4 +1,5 @@
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import status, viewsets
@@ -18,6 +19,33 @@ class ClientViewSet(viewsets.ModelViewSet):
     queryset = Client.objects.all().order_by("id")
     serializer_class = ClientSerializer
     http_method_names = ["get", "post", "put", "head", "options"]
+
+    @action(detail=False, methods=["get"], url_path="csv-format")
+    def csv_format(self, request):
+        from .csv_formats import format_guide
+        return Response(format_guide("clients"))
+
+    @action(detail=False, methods=["get"], url_path="csv-template")
+    def csv_template(self, request):
+        from .csv_formats import format_guide, csv_download
+        guide = format_guide("clients")
+        return csv_download([field["key"] for field in guide["columns"]], guide["sample_rows"], "ejemplo-clientes.csv")
+
+    @action(detail=False, methods=["get"], url_path="export-csv")
+    def export_csv(self, request):
+        from .csv_formats import csv_download
+        from .csv_import import CLIENT_COLUMNS
+        clients = self.get_queryset()
+        search = request.query_params.get("search", "")
+        if search:
+            clients = clients.filter(Q(name__icontains=search) | Q(document_number__icontains=search) | Q(email__icontains=search))
+        active = request.query_params.get("active")
+        if active in ("true", "false"):
+            clients = clients.filter(active=active == "true")
+        rows = list(clients.values(*CLIENT_COLUMNS))
+        for row in rows:
+            row["active"] = "true" if row["active"] else "false"
+        return csv_download(CLIENT_COLUMNS, rows, "clientes.csv")
 
     def perform_create(self, serializer):
         client = serializer.save()
@@ -58,6 +86,31 @@ class InvoiceViewSet(viewsets.ModelViewSet):
     queryset = Invoice.objects.select_related("archive", "delivery").all()
     serializer_class = InvoiceSerializer
     http_method_names = ["get", "post", "head", "options"]
+
+    @action(detail=False, methods=["get"], url_path="export-csv")
+    def export_csv(self, request):
+        from rest_framework import serializers
+        from .csv_formats import csv_download
+        from .csv_import import INVOICE_COLUMNS, INVOICE_OPTIONAL_COLUMNS
+        invoices = self.get_queryset()
+        if request.query_params.get("client"):
+            client_id = serializers.IntegerField(min_value=1).run_validation(request.query_params["client"])
+            invoices = invoices.filter(client_id=client_id)
+        if request.query_params.get("status"):
+            invoices = invoices.filter(status=request.query_params["status"])
+        if request.query_params.get("month"):
+            import re
+            month = request.query_params["month"]
+            if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
+                raise ValidationError("Mes esperado: YYYY-MM.")
+            invoices = invoices.filter(issue_date__year=int(month[:4]), issue_date__month=int(month[5:]))
+        search = request.query_params.get("search", "")
+        if search:
+            condition = Q(customer_snapshot__name__icontains=search) | Q(concept__icontains=search) | Q(cae__icontains=search) | Q(number__icontains=search)
+            invoices = invoices.filter(condition)
+        columns = INVOICE_COLUMNS + INVOICE_OPTIONAL_COLUMNS
+        rows = [{**{key: getattr(invoice, key) for key in columns if key not in ("document_type", "document_number")}, "document_type": invoice.customer_snapshot.get("document_type", invoice.client.document_type), "document_number": invoice.customer_snapshot.get("document_number", invoice.client.document_number)} for invoice in invoices.select_related("client")]
+        return csv_download(columns, rows, "facturas.csv")
 
     def perform_create(self, serializer):
         try:

@@ -2,12 +2,17 @@
 import { computed } from "vue";
 import { money } from "../lib/dates";
 import MessageEditor from "./MessageEditor.vue";
+import ServiceDetailsFields from "./ServiceDetailsFields.vue";
+import { serviceNet } from "../lib/serviceAmounts";
 const props = defineProps({
   modelValue: Object,
   clients: Array,
   hideClient: Boolean,
 });
 const emit = defineEmits(["update:modelValue"]);
+const byHours = computed(
+  () => props.modelValue.hours !== null && props.modelValue.hours !== undefined,
+);
 const total = computed(
   () =>
     Number(props.modelValue.net_amount || 0) *
@@ -15,8 +20,18 @@ const total = computed(
 );
 function set(key, value) {
   const next = { ...props.modelValue, [key]: value };
+  if (key === "hours" || key === "hourly_rate")
+    next.net_amount = serviceNet(next.hours, next.hourly_rate);
   if (key === "scheduled_at") next.issue_date = value.slice(0, 10);
   emit("update:modelValue", next);
+}
+function setMode(value) {
+  emit("update:modelValue", {
+    ...props.modelValue,
+    hours: value === "hours" ? "" : null,
+    hourly_rate: value === "hours" ? "" : null,
+    net_amount: value === "hours" ? "" : props.modelValue.net_amount,
+  });
 }
 </script>
 <template>
@@ -60,14 +75,46 @@ function set(key, value) {
       @input="set('period', $event.target.value)"
   /></label>
   <label
+    >Forma de calcular el servicio<select
+      :value="byHours ? 'hours' : 'fixed'"
+      @change="setMode($event.target.value)"
+    >
+      <option value="fixed">Abono / servicio cerrado · cantidad 1</option>
+      <option value="hours">Por horas · horas × tarifa</option>
+    </select></label
+  >
+  <template v-if="byHours"
+    ><label
+      >Horas realizadas<input
+        type="number"
+        min="0.01"
+        step="0.01"
+        :value="modelValue.hours"
+        required
+        @input="set('hours', $event.target.value)" /></label
+    ><label
+      >Tarifa neta por hora · ARS<input
+        type="number"
+        min="0.01"
+        step="0.01"
+        :value="modelValue.hourly_rate"
+        required
+        @input="set('hourly_rate', $event.target.value)" /></label
+  ></template>
+  <label
     >Importe neto · ARS<input
       type="number"
       step="0.01"
       min="0.01"
       :value="modelValue.net_amount"
+      :readonly="byHours"
       :required="!hideClient"
       @input="set('net_amount', $event.target.value)"
   /></label>
+  <ServiceDetailsFields
+    :model-value="modelValue"
+    @update:model-value="emit('update:modelValue', $event)"
+  />
   <label
     >Tratamiento de IVA<select
       :value="modelValue.vat_treatment"

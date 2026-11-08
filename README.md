@@ -10,6 +10,8 @@ El correo de esta instalación está habilitado en modo de prueba: todos los nue
 
 ## Documentos
 
+- [Campos de una factura de limpieza](docs/FACTURACION-LIMPIEZA.md): abono, horas, datos del servicio y ejemplos CSV.
+
 - [Interfaz y flujos](docs/INTERFAZ-Y-FLUJOS.md): pantallas, calendario, CSV, login, registro y plantillas de correo.
 
 - [Revisión contable previa a producción](docs/REVISION-CONTABLE.md): criterios y casos para obtener la conformidad del contador.

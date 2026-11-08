@@ -27,6 +27,12 @@ try {
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
     await expect(page.locator('.loading-state')).toHaveCount(0)
     await expect(page.getByRole('alert')).toHaveCount(0)
+    if (path === 'lotes' || path === 'clientes') {
+      await page.getByRole('button', { name: 'Ver formato y ejemplo', exact: true }).click()
+      await expect(page.getByRole('heading', { name: 'Formato aceptado' })).toBeVisible()
+      if (path === 'lotes') await expect(page.getByText('hourly_rate', { exact: true }).first()).toBeVisible()
+      await expect(page.getByRole('alert')).toHaveCount(0)
+    }
     console.log(`OK ${path}`)
   }
   if (errors.length) throw new Error(errors.join('\n'))

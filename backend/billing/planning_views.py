@@ -16,11 +16,22 @@ class BatchViewSet(viewsets.ModelViewSet):
     permission_classes = [BillingAccess]
     http_method_names = ["get", "post", "head", "options"]
 
+    @action(detail=False, methods=["get"], url_path="csv-format")
+    def csv_format(self, request):
+        from .csv_formats import format_guide
+        return Response(format_guide("invoices"))
+
+    @action(detail=False, methods=["get"], url_path="csv-template")
+    def csv_template(self, request):
+        from .csv_formats import format_guide, csv_download
+        guide = format_guide("invoices")
+        return csv_download([field["key"] for field in guide["columns"]], guide["sample_rows"], "ejemplo-facturas-limpieza.csv")
+
     @action(detail=False, methods=["post"], url_path="import-csv")
     def import_csv(self, request):
         from django.utils import timezone
         from rest_framework import serializers
-        from .csv_import import read_csv, INVOICE_COLUMNS
+        from .csv_import import read_csv, INVOICE_COLUMNS, INVOICE_OPTIONAL_COLUMNS
         from .models import Client
         from .batches import normalized_items
         scheduled = serializers.DateTimeField().run_validation(request.data.get("scheduled_at"))
@@ -28,11 +39,14 @@ class BatchViewSet(viewsets.ModelViewSet):
         if scheduled <= timezone.now():
             raise ValidationError("Elegir una fecha y hora futuras para el lote.")
         items = []
-        for index, row in enumerate(read_csv(request.FILES.get("file"), INVOICE_COLUMNS), 2):
+        for index, row in enumerate(read_csv(request.FILES.get("file"), INVOICE_COLUMNS, optional_columns=INVOICE_OPTIONAL_COLUMNS), 2):
             try:
                 customer = Client.objects.get(document_type=int(row.pop("document_type")), document_number=row.pop("document_number"), active=True)
             except (ValueError, Client.DoesNotExist):
                 raise ValidationError(f"Fila {index}: no existe un cliente activo con ese documento.") from None
+            for field in ("hours", "hourly_rate"):
+                if field in row and not row[field]:
+                    row[field] = None
             items.append({**row, "client": customer.pk, "issue_date": timezone.localtime(scheduled).date().isoformat()})
         items = normalized_items(items, scheduled)
         from .messages import validate_content

@@ -110,7 +110,7 @@ def invoice_pdf(invoice):
         paragraph(190, 641, "Razón social: " + customer["name"], width - 182, bold=True, max_height=23)
         paragraph(27, 613, "Condición frente al IVA: " + VAT_CONDITIONS.get(customer["vat_condition"], str(customer["vat_condition"])), 253)
         paragraph(300, 613, "Domicilio: " + customer["address"], width - 292)
-        text(27, 585, "Condición de venta: " + issuer.get("payment_terms", "No informada"), size=8)
+        paragraph(27, 594, "Condición de venta: " + (invoice.payment_terms or issuer.get("payment_terms") or "No informada"), width - 14, max_height=16)
 
         base = Decimal(detail["ImpOpEx"]) + Decimal(detail["ImpNeto"])
         quantity = invoice.hours if invoice.hours is not None else Decimal("1")
@@ -118,7 +118,12 @@ def invoice_pdf(invoice):
         cell_style = ParagraphStyle("cell", fontName="Helvetica", fontSize=7.5, leading=10)
         header_style = ParagraphStyle("header", parent=cell_style, fontName="Helvetica-Bold")
         headers = ["Cód.", "Producto / Servicio", "Cant.", "U. medida", "Precio unit.", "% Bonif.", "Subtotal", "IVA", "Subtotal c/IVA"]
-        row = ["", Paragraph(escape(invoice.concept), cell_style), amount(quantity), "horas" if invoice.hours is not None else "servicio",
+        description = [escape(invoice.concept)]
+        if invoice.service_location:
+            description.append("Lugar: " + escape(invoice.service_location))
+        if invoice.contract_reference:
+            description.append("Referencia: " + escape(invoice.contract_reference))
+        row = ["", Paragraph("<br/>".join(description), cell_style), amount(quantity), "horas" if invoice.hours is not None else "servicio",
                amount(unit_price), "0,00", amount(base), "Exento" if exempt else "21%", amount(detail["ImpTotal"])]
         widths = [28, 160, 35, 36, 57, 34, 65, 39, width - 454]
         items = Table([[Paragraph(h, header_style) for h in headers], row], colWidths=widths)

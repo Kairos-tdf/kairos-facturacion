@@ -227,6 +227,9 @@ if (selection.value?.batch) inspect(selection.value.batch);
             <th>Tipo</th>
             <th>IVA</th>
             <th>Neto</th>
+            <th>Cantidad / precio unitario</th>
+            <th>Lugar / referencia</th>
+            <th>Condición de venta</th>
           </tr>
         </thead>
         <tbody>
@@ -238,6 +241,15 @@ if (selection.value?.batch) inspect(selection.value.batch);
             <td>{{ item.invoice_type === 1 ? "A" : "B" }}</td>
             <td>{{ item.vat_treatment === "exempt" ? "Exento" : "21%" }}</td>
             <td>{{ money(item.net_amount) }}</td>
+            <td>
+              {{ item.hours ? `${item.hours} horas` : "1 servicio"
+              }}<small>{{ money(item.hourly_rate || item.net_amount) }}</small>
+            </td>
+            <td>
+              {{ item.service_location || "—"
+              }}<small>{{ item.contract_reference }}</small>
+            </td>
+            <td>{{ item.payment_terms || "No informada" }}</td>
           </tr>
         </tbody>
       </table>
